@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Exam - Exam Guardrail System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .exam-wrapper {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+            min-height: 100vh;
+        }
+        
+        .monitor-panel {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--box-shadow);
+            position: sticky;
+            top: 20px;
+            height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .camera-container {
+            background: #000;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            margin-bottom: 20px;
+            aspect-ratio: 4/3;
+        }
+        
+        #camera-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: var(--secondary-color);
+            border-radius: var(--border-radius);
+            margin-bottom: 10px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status-dot.active {
+            background: #2ecc71;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-dot.warning {
+            background: #f39c12;
+        }
+        
+        .status-dot.danger {
+            background: #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
+            }
+        }
+        
+        .exam-content {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+        }
+        
+        .question-container {
+            margin-bottom: 30px;
+        }
+        
+        .question {
+            font-size: 18px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: var(--secondary-color);
+            border-radius: var(--border-radius);
+        }
+        
+        .options {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .option {
+            padding: 15px;
+            border: 2px solid #f0f0f0;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .option:hover {
+            border-color: var(--primary-color);
+            background: rgba(74, 144, 226, 0.1);
+        }
+        
+        .option.selected {
+            border-color: var(--primary-color);
+            background: rgba(74, 144, 226, 0.1);
+        }
+        
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .nav-btn {
+            padding: 10px 30px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn.prev {
+            background: var(--secondary-color);
+            color: var(--text-color);
+        }
+        
+        .nav-btn.next {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .nav-btn.submit {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+            padding: 10px;
+            background: var(--secondary-color);
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+        }
+        
+        .timer.warning {
+            color: #f39c12;
+            animation: blink 1s infinite;
+        }
+        
+        .timer.danger {
+            color: #e74c3c;
+            animation: blink 0.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% {
+                opacity: 1;
+            }
+            51%, 100% {
+                opacity: 0.5;
+            }
+        }
+        
+        .permission-request {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .permission-box {
+            background: white;
+            padding: 40px;
+            border-radius: var(--border-radius);
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        .permission-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .permission-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+        
+        .permission-text {
+            margin-bottom: 30px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .permission-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        
+        .question-counter {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .question-badge {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: var(--secondary-color);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .question-badge.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .question-badge.answered {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .question-badge.review {
+            background: #f39c12;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div id="permission-modal" class="permission-request">
+        <div class="permission-box">
+            <div class="permission-icon">📹</div>
+            <h2 class="permission-title">Permissions Required</h2>
+            <p class="permission-text">
+                To ensure exam integrity, we need access to:
+            </p>
+            <ul style="text-align: left; margin-bottom: 30px; color: #666;">
+                <li>✓ Camera - For identity verification and monitoring</li>
+                <li>✓ Microphone - For audio monitoring</li>
+                <li>✓ Location - For location verification</li>
+                <li>✓ Screen - For screen recording (optional)</li>
+            </ul>
+            <div class="permission-buttons">
+                <button class="btn" onclick="requestPermissions()">Allow Access</button>
+                <button class="btn btn-danger" onclick="window.location.href='index.html'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="exam-wrapper" style="display: none;" id="exam-interface">
+        <!-- Left Panel - Monitoring -->
+        <div class="monitor-panel">
+            <div class="timer" id="timer">60:00</div>
+            
+            <div class="camera-container">
+                <video id="camera-preview" autoplay playsinline muted></video>
+            </div>
+            
+            <div class="status-indicator">
+                <div class="status-dot active" id="camera-status"></div>
+                <span>Camera: <span id="camera-status-text">Active</span></span>
+            </div>
+            
+            <div class="status-indicator">
+                <div class="status-dot active" id="mic-status"></div>
+                <span>Microphone: <span id="mic-status-text">Active</span></span>
+            </div>
+            
+            <div class="status-indicator">
+                <div class="status-dot active" id="location-status"></div>
+                <span>Location: <span id="location-status-text">Verified</span></span>
+            </div>
+            
+            <div class="trust-score">
+                Trust Score: <span id="trust-score">100</span>
+            </div>
+            
+            <h3 style="margin: 20px 0 10px;">Violation Log</h3>
+            <div class="violation-log" id="violation-log">
+                <div class="viol

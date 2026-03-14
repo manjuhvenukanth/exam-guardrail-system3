@@ -1,0 +1,8 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+Flask-PyMongo==2.3.0
+pymongo==4.5.0
+python-dotenv==1.0.0
+Werkzeug==2.3.7
+opencv-python==4.8.1.78
+geopy==2.4.0
